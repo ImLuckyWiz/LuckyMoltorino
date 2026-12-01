@@ -18,6 +18,7 @@
 #include "providers/kick/KickAccount.hpp"
 #include "providers/kick/KickChannel.hpp"
 #include "providers/tiktok/TikTokChannel.hpp"
+#include "providers/twitch/ActivityChannel.hpp"
 #include "providers/twitch/ChannelManagement.hpp"
 #include "providers/twitch/TwitchAccount.hpp"
 #include "providers/twitch/TwitchChannel.hpp"
@@ -614,6 +615,17 @@ void Split::refreshSelectedYouTube()
                 {
                     channels.emplace_back(std::move(channel));
                 }
+            }
+        }
+    }
+    else if (auto *feed = dynamic_cast<activityfeed::Feed *>(underlying.get()))
+    {
+        for (const auto &source : feed->sources())
+        {
+            if (auto channel =
+                    std::dynamic_pointer_cast<YouTubeChannel>(source))
+            {
+                channels.emplace_back(std::move(channel));
             }
         }
     }
@@ -1744,6 +1756,7 @@ void Split::showEvent(QShowEvent *event)
 
 Split::~Split()
 {
+    activityfeed::Feed::layoutChanged();
     if (auto *app = tryGetApp(); app && app->getChatAutomations())
     {
         app->getChatAutomations()->removeOpenChannels(this);
@@ -2799,6 +2812,7 @@ void Split::setChannel(IndirectChannel newChannel)
             this->actionRequested.invoke(Action::RefreshTab);
         });
 
+    activityfeed::Feed::layoutChanged();
     this->channelChanged.invoke();
     this->actionRequested.invoke(Action::RefreshTab);
     this->refreshSelectedYouTube();
@@ -2845,7 +2859,8 @@ void Split::insertTextToInput(const QString &text)
 }
 
 void Split::showChangeChannelPopup(const char *dialogTitle, bool empty,
-                                   std::function<void(bool)> callback)
+                                   std::function<void(bool)> callback,
+                                   ChannelPtr activitySource)
 {
     if (!this->selectChannelDialog_.isNull())
     {
@@ -2866,6 +2881,7 @@ void Split::showChangeChannelPopup(const char *dialogTitle, bool empty,
     else
     {
         dialog->setSelectedChannel({});
+        dialog->suggestActivitySource(activitySource);
     }
     dialog->setAttribute(Qt::WA_DeleteOnClose);
     dialog->setWindowTitle(dialogTitle);
@@ -3008,7 +3024,10 @@ void Split::deleteFromContainer()
 void Split::changeChannel()
 {
     this->showChangeChannelPopup(
-        "Change channel", false, [this](bool didSelectChannel) {
+        this->getChannel()->getType() == Channel::Type::TwitchActivity
+            ? "Edit activity feed"
+            : "Change channel",
+        false, [this](bool didSelectChannel) {
             if (!didSelectChannel)
             {
                 return;
@@ -3042,7 +3061,15 @@ void Split::popup()
 
     auto *split = new Split(window.getNotebook().getOrAddSelectedPage());
 
-    split->setChannel(this->getIndirectChannel());
+    if (auto *feed =
+            dynamic_cast<activityfeed::Feed *>(this->getChannel().get()))
+    {
+        split->setChannel(IndirectChannel(feed->duplicate()));
+    }
+    else
+    {
+        split->setChannel(this->getIndirectChannel());
+    }
     split->setModerationMode(this->getModerationMode());
     split->setFilters(this->getFilters());
 

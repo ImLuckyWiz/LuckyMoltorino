@@ -633,6 +633,8 @@ set(SOURCE_FILES
         providers/seventv/eventapi/Subscription.cpp
         providers/seventv/eventapi/Subscription.hpp
 
+        providers/twitch/ActivityChannel.cpp
+        providers/twitch/ActivityChannel.hpp
         providers/twitch/ActivityFeed.cpp
         providers/twitch/ActivityFeed.hpp
         providers/twitch/ChannelManagement.cpp
@@ -1018,6 +1020,8 @@ set(SOURCE_FILES
         widgets/dialogs/RestoreBackupsDialog.hpp
         widgets/dialogs/RewardRequestQueueDialog.cpp
         widgets/dialogs/RewardRequestQueueDialog.hpp
+        widgets/dialogs/ActivityPage.cpp
+        widgets/dialogs/ActivityPage.hpp
         widgets/dialogs/SelectChannelDialog.cpp
         widgets/dialogs/SelectChannelDialog.hpp
         widgets/dialogs/SelectChannelFiltersDialog.cpp
