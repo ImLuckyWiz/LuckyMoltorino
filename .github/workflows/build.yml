@@ -169,12 +169,17 @@ jobs:
       - name: Install dependencies
         run: |
           pacman -Syu --noconfirm
-          pacman -S --noconfirm qt6-base qt6-tools boost-libs qt6-imageformats qtkeychain-qt6 qt6-svg libnotify git boost cmake ninja hunspell openssl
+          pacman -S --noconfirm qt6-base qt6-tools boost-libs qt6-imageformats qtkeychain-qt6 qt6-svg libnotify git boost cmake ninja hunspell openssl nasm meson curl perl libwebp
 
       - uses: actions/checkout@v6
         with:
           submodules: recursive
           fetch-depth: 0
+
+      - name: Build video dependencies
+        run: |
+          export PATH="$PATH:/usr/bin/core_perl"
+          bash .CI/build-video-dependencies.sh
 
       - name: Determine build type
         id: build-type
@@ -199,6 +204,7 @@ jobs:
           cmake \
               -G Ninja \
               -DCMAKE_BUILD_TYPE=Release \
+              -DCMAKE_PREFIX_PATH="${MOLTORINO_VIDEO_PREFIX}" \
               -DUSE_PRECOMPILED_HEADERS=ON \
               -DBUILD_WITH_CRASHPAD=Off \
               -DBUILD_TESTS=ON \
@@ -229,6 +235,7 @@ jobs:
             echo "Binary not found in bin/" && ls -la bin/ && exit 1
           fi
           [ -d bin/support ] && cp -r bin/support LuckyMoltorino7-linux/ || true
+          [ -d "${MOLTORINO_VIDEO_PREFIX}/support/media" ] && mkdir -p LuckyMoltorino7-linux/support && cp -r "${MOLTORINO_VIDEO_PREFIX}/support/media" LuckyMoltorino7-linux/support/ || true
           [ -d bin/licenses ] && cp -r bin/licenses LuckyMoltorino7-linux/ || true
           tar -czf LuckyMoltorino7-linux-x64.tar.gz LuckyMoltorino7-linux/
 
