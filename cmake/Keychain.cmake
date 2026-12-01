@@ -22,6 +22,9 @@ function(_moltorino_fetch_keychain)
         ${keychain_options}
     )
     FetchContent_MakeAvailable(keychain)
+    if(TARGET keychain AND NOT MSVC)
+        target_compile_options(keychain PRIVATE -Wno-error)
+    endif()
     add_library(keychain::keychain ALIAS keychain)
 endfunction()
 
