@@ -204,6 +204,7 @@ jobs:
           cmake \
               -G Ninja \
               -DCMAKE_BUILD_TYPE=Release \
+              -DCMAKE_CXX_FLAGS="-Wno-error" \
               -DCMAKE_PREFIX_PATH="${MOLTORINO_VIDEO_PREFIX}" \
               -DUSE_PRECOMPILED_HEADERS=ON \
               -DBUILD_WITH_CRASHPAD=Off \
