@@ -169,7 +169,7 @@ jobs:
       - name: Install dependencies
         run: |
           pacman -Syu --noconfirm
-          pacman -S --noconfirm qt6-base qt6-tools boost-libs qt6-imageformats qtkeychain-qt6 qt6-svg libnotify git boost cmake ninja hunspell openssl nasm meson curl perl libwebp
+          pacman -S --noconfirm qt6-base qt6-tools boost-libs qt6-imageformats qtkeychain-qt6 qt6-svg libnotify git boost cmake ninja hunspell openssl nasm meson curl perl libwebp webkit2gtk-4.1 json-glib
 
       - uses: actions/checkout@v6
         with:
@@ -234,6 +234,7 @@ jobs:
           else
             echo "Binary not found in bin/" && ls -la bin/ && exit 1
           fi
+          [ -f bin/moltorino-tiktok-browser ] && cp bin/moltorino-tiktok-browser LuckyMoltorino7-linux/ || true
           [ -d bin/support ] && cp -r bin/support LuckyMoltorino7-linux/ || true
           [ -d "${MOLTORINO_VIDEO_PREFIX}/support/media" ] && mkdir -p LuckyMoltorino7-linux/support && cp -r "${MOLTORINO_VIDEO_PREFIX}/support/media" LuckyMoltorino7-linux/support/ || true
           [ -d bin/licenses ] && cp -r bin/licenses LuckyMoltorino7-linux/ || true
