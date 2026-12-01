@@ -157,3 +157,91 @@ jobs:
         with:
           name: LuckyMoltorino7-windows-x64.zip
           path: build/LuckyMoltorino7-windows-x64.zip
+
+  build-linux:
+    name: "Build Linux x64 (Arch)"
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    permissions:
+      contents: write
+
+    steps:
+      - name: Install dependencies
+        run: |
+          pacman -Syu --noconfirm
+          pacman -S --noconfirm qt6-base qt6-tools boost-libs qt6-imageformats qtkeychain-qt6 qt6-svg libnotify git boost cmake ninja hunspell openssl
+
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Determine build type
+        id: build-type
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          if [ "${CHATTERINO_BUILD_TYPE}" = "auto" ]; then
+            if git describe --exact-match --match 'v*'; then
+              echo "NIGHTLY_BUILD=Off" >> "$GITHUB_OUTPUT"
+            else
+              echo "NIGHTLY_BUILD=On" >> "$GITHUB_OUTPUT"
+            fi
+          elif [ "${CHATTERINO_BUILD_TYPE}" = "nightly" ]; then
+            echo "NIGHTLY_BUILD=On" >> "$GITHUB_OUTPUT"
+          else
+            echo "NIGHTLY_BUILD=Off" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Configure & Build
+        run: |
+          mkdir -p build
+          cd build
+          cmake \
+              -G Ninja \
+              -DCMAKE_BUILD_TYPE=Release \
+              -DUSE_PRECOMPILED_HEADERS=ON \
+              -DBUILD_WITH_CRASHPAD=Off \
+              -DBUILD_TESTS=ON \
+              -DCHATTERINO_LTO="${C2_ENABLE_LTO}" \
+              -DCHATTERINO_NO_AVIF_PLUGIN=ON \
+              -DFORCE_JSON_GENERATION=Off \
+              -DSKIP_JSON_GENERATION=Off \
+              -DCHATTERINO_NIGHTLY_BUILD="${{ steps.build-type.outputs.NIGHTLY_BUILD }}" \
+              -DCHATTERINO_SPELLCHECK=On \
+              -DMOLTORINO_VELOPACK=Off \
+              ..
+          cmake --build . --target chatterino moltorino-watch-drops-test --parallel "$(nproc)"
+
+      - name: Run Watch & Drops Tests
+        working-directory: build
+        run: |
+          QT_QPA_PLATFORM=minimal ./bin/moltorino-watch-drops-test
+
+      - name: Package Linux Tarball
+        working-directory: build
+        run: |
+          mkdir -p LuckyMoltorino7-linux
+          if [ -f bin/LuckyMoltorino7 ]; then
+            cp bin/LuckyMoltorino7 LuckyMoltorino7-linux/
+          elif [ -f bin/chatterino ]; then
+            cp bin/chatterino LuckyMoltorino7-linux/LuckyMoltorino7
+          else
+            echo "Binary not found in bin/" && ls -la bin/ && exit 1
+          fi
+          [ -d bin/support ] && cp -r bin/support LuckyMoltorino7-linux/ || true
+          [ -d bin/licenses ] && cp -r bin/licenses LuckyMoltorino7-linux/ || true
+          tar -czf LuckyMoltorino7-linux-x64.tar.gz LuckyMoltorino7-linux/
+
+      - name: Upload artifact (LuckyMoltorino7 Linux x64)
+        uses: actions/upload-artifact@v7
+        with:
+          name: LuckyMoltorino7-linux-x64.tar.gz
+          path: build/LuckyMoltorino7-linux-x64.tar.gz
+
+      - name: Publish to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: build/LuckyMoltorino7-linux-x64.tar.gz
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
